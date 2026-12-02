@@ -92,6 +92,9 @@ main { padding-block: 24px 64px; }
 .today-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 240px), 1fr)); gap: 8px; }
 .today-row { display: flex; align-items: center; gap: 10px; text-align: left; border: 1px solid var(--line); background: var(--bg); border-radius: 10px; padding: 10px 12px; min-width: 0; }
 .today-row:hover { border-color: var(--muted); }
+.row-streak { display: inline-flex; align-items: center; gap: 3px; color: #E0782F; font-size: .85rem; flex: none; }
+.row-streak b { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+.row-streak.zero { color: var(--muted); opacity: .6; }
 .today-name { flex: 1; min-width: 0; overflow-wrap: anywhere; font-weight: 500; }
 .pill { display: inline-flex; align-items: center; gap: 4px; font-size: .78rem; font-weight: 600; padding: 3px 9px; border-radius: 999px; background: var(--surface-2); color: var(--muted); white-space: nowrap; flex: none; }
 .pill svg { width: 12px; height: 12px; }
@@ -668,6 +671,7 @@ label.btn { display: inline-flex; align-items: center; cursor: pointer; }
     enqueue(a.id, () => col.doc(a.id).update({ order: a.order }));
     enqueue(b.id, () => col.doc(b.id).update({ order: b.order }));
   }
+  const FLAME_SVG = '<svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor" aria-hidden="true"><path d="M12 2c.6 3.2-1.1 5-2.6 6.7C8 10.3 7 11.8 7 14a5 5 0 0 0 10 0c0-1.7-.7-3.1-1.6-4.2-.3 1.3-1 2.3-2.1 2.8.6-3.6-.2-7.4-1.3-10.6Z"/></svg>';
   const MON_SHORT = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
   // GitHub-style year grid: 53 week columns (Sun→Sat), the last column holds today.
   function heatmap(h) {
@@ -747,6 +751,7 @@ label.btn { display: inline-flex; align-items: center; cursor: pointer; }
       const done = daySet(h).has(tk);
       return '<button class="today-row' + (done ? " done" : "") + '" style="--hc:' + safeColor(h.color) + '" data-action="toggle" data-id="' + h.id + '" data-key="' + tk + '" aria-pressed="' + done + '">' +
         '<span class="dot" style="background:' + safeColor(h.color) + '"></span><span class="today-name">' + esc(h.name) + "</span>" +
+        (function () { const n = currentStreak(h); return '<span class="row-streak' + (n ? "" : " zero") + '" title="' + n + "-day streak" + '" aria-label="' + n + (n === 1 ? " day" : " days") + ' streak">' + FLAME_SVG + "<b>" + n + "</b></span>"; })() +
         '<span class="pill">' + (done ? CHECK_SVG + "Done" : "Not done") + "</span></button>";
     }).join("");
     let html = '<section class="summary"><div class="summary-head">' + ringSvg(doneToday, hs.length) + '<div><p class="date">' + esc(dateStr) + "</p><h1" + (left === 0 ? ' class="all-done"' : "") + ">" + esc(headline) + "</h1></div></div>" +

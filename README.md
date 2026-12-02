@@ -31,7 +31,7 @@ You can change a habit's name, goal or color later with **Edit** on its card. Us
 
 ### 2. Check off today's habits
 
-The summary at the top of the dashboard shows today's date, a ring with how many habits you've done (e.g. **1/3**), and every habit with a **Done** or **Not done** label. Tap a habit to check it off, or tap again to undo.
+The summary at the top of the dashboard shows today's date, a ring with how many habits you've done (e.g. **1/3**), and every habit with its current streak (the flame and number) and a **Done** or **Not done** label. Tap a habit to check it off, or tap again to undo.
 
 ![Today's checklist](screenshots/today.png)
 
