@@ -1,0 +1,10 @@
+{
+  "name": "Streak Keeper",
+  "short_name": "Streaks",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#F3F5F4",
+  "theme_color": "#1E7A5A",
+  "icons": [{ "src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }]
+}
