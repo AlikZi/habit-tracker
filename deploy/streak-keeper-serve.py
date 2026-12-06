@@ -16,7 +16,18 @@ from urllib.parse import unquote, urlparse
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 HOST = os.environ.get("STREAK_KEEPER_HOST", "127.0.0.1")
 PORT = int(os.environ.get("STREAK_KEEPER_PORT", "8787"))
-DATA_DIR = os.environ.get("STREAK_KEEPER_DATA_DIR") or os.path.join(ROOT, "data")
+
+
+def default_data_dir():
+    override = os.environ.get("STREAK_KEEPER_DATA_DIR")
+    if override:
+        return override
+    xdg = os.environ.get("XDG_DATA_HOME")
+    base = xdg if xdg else os.path.join(os.path.expanduser("~"), ".local", "share")
+    return os.path.join(base, "streak-keeper", "data")
+
+
+DATA_DIR = default_data_dir()
 DATA_PATH = os.path.join(DATA_DIR, "data.json")
 BAK_PATH = os.path.join(DATA_DIR, "data.json.bak")
 MAX_BODY = 1000 * 1000

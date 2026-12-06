@@ -2,11 +2,18 @@
 # Snapshot the habit store. Keeps 30 daily files.
 set -eu
 umask 077
-here=$(CDPATH= cd -- "$(dirname "$0")" && pwd)
-repo=$(CDPATH= cd -- "$here/.." && pwd)
-src_dir=${STREAK_KEEPER_DATA_DIR:-$repo/data}
-dest=${STREAK_KEEPER_BACKUP_DIR:-$HOME/.local/share/streak-keeper/backups}
+if [ -n "${XDG_DATA_HOME:-}" ]; then
+  xdg_base=$XDG_DATA_HOME
+else
+  xdg_base=$HOME/.local/share
+fi
+src_dir=${STREAK_KEEPER_DATA_DIR:-$xdg_base/streak-keeper/data}
+dest=${STREAK_KEEPER_BACKUP_DIR:-$xdg_base/streak-keeper/backups}
 src=$src_dir/data.json
+if [ ! -f "$src" ]; then
+  echo "No habit store to back up."
+  exit 0
+fi
 day=$(date +%Y-%m-%d)
 mkdir -p "$dest"
 chmod 700 "$dest"

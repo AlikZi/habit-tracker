@@ -4,11 +4,10 @@ After=network-online.target
 
 [Service]
 Type=simple
-ExecStart=/usr/bin/python3 __REPO__/deploy/streak-keeper-serve.py
+ExecStart=/usr/bin/env python3 __REPO__/deploy/streak-keeper-serve.py
 Restart=on-failure
 RestartSec=5
 WorkingDirectory=__REPO__
-Environment=STREAK_KEEPER_DATA_DIR=__REPO__/data
 
 [Install]
 WantedBy=default.target
