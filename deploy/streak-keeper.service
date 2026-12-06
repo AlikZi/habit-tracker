@@ -1,0 +1,13 @@
+[Unit]
+Description=Streak Keeper habit tracker
+After=network-online.target
+
+[Service]
+Type=simple
+ExecStart=/usr/bin/env python3 __REPO__/deploy/streak-keeper-serve.py
+Restart=on-failure
+RestartSec=5
+WorkingDirectory=__REPO__
+
+[Install]
+WantedBy=default.target

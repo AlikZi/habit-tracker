@@ -1,0 +1,6 @@
+[Unit]
+Description=Streak Keeper daily backup
+
+[Service]
+Type=oneshot
+ExecStart=__REPO__/deploy/streak-keeper-backup.sh
