@@ -702,7 +702,7 @@ label.btn { display: inline-flex; align-items: center; cursor: pointer; }
     return '<div class="heat"><div class="heat-top"><span><b>' + yearCount + "</b> check-in" + (yearCount === 1 ? "" : "s") + " in the last year</span></div>" +
       '<div class="heat-body"><div class="heat-days" aria-hidden="true"><span></span><span>Mon</span><span></span><span>Wed</span><span></span><span>Fri</span><span></span></div>' +
       '<div class="heat-scroll" data-id="' + h.id + '"><div class="heat-months" aria-hidden="true">' + months + '</div><div class="heat-grid">' + cells + "</div></div></div>" +
-      '<div class="heat-legend">Not done <i></i><i class="on"></i> Done</div></div>';
+      '</div>';
   }
 
   const COL = 14; // one week column: 11px square + 3px gap
