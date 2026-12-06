@@ -1,0 +1,8 @@
+[Unit]
+Description=Streak Keeper daily backup
+
+[Service]
+Type=oneshot
+ExecStart=__REPO__/deploy/streak-keeper-backup.sh
+Environment=STREAK_KEEPER_DATA_DIR=__REPO__/data
+Environment=STREAK_KEEPER_BACKUP_DIR=%h/.local/share/streak-keeper/backups
