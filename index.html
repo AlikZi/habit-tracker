@@ -226,7 +226,16 @@ main { padding-block: 24px 64px; }
 .backup h2 { font-family: var(--font-display); font-size: 1.1rem; margin: 0; }
 .backup p { margin: 2px 0 0; color: var(--muted); font-size: .88rem; }
 .backup p.warn { color: var(--danger); }
-.backup-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+.backup-actions { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+.save-status { display: inline-flex; align-items: center; gap: 8px; font-size: .85rem; color: var(--muted); white-space: nowrap; }
+.save-status .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--muted); flex: none; }
+.save-status[data-state="saved"] .dot { background: var(--accent); }
+.save-status[data-state="saving"] .dot { background: #C08A2E; animation: savePulse 1.1s ease-in-out infinite; }
+.save-status[data-state="error"] { color: var(--danger); }
+.save-status[data-state="error"] .dot { background: var(--danger); }
+.save-time { font-family: var(--font-mono); font-size: .8rem; }
+@keyframes savePulse { 50% { opacity: .35; } }
+@media (prefers-reduced-motion: reduce) { .save-status[data-state="saving"] .dot { animation: none; } }
 label.btn { display: inline-flex; align-items: center; cursor: pointer; }
 .trash { border-top: 1px solid var(--line); padding-top: 12px; display: flex; flex-direction: column; gap: 8px; }
 .trash h3 { margin: 0; font-size: .9rem; font-weight: 600; }
@@ -317,6 +326,8 @@ label.btn { display: inline-flex; align-items: center; cursor: pointer; }
   state.lastBackup = null;
   state.purgeConfirm = null;
   state.saveError = null;
+  state.saveState = "idle"; // idle | saving | saved | error
+  state.savedAt = null;
 
   // ---------- dates ----------
   const pad = (n) => String(n).padStart(2, "0");
@@ -652,7 +663,7 @@ label.btn { display: inline-flex; align-items: center; cursor: pointer; }
         '<div class="backup-actions"><button class="btn" data-action="sign-out">Sign out</button><button class="btn ghost" data-action="sync-off">Use this device only</button></div></div>'
       : storeMode === "server"
       ? '<div class="backup-head"><div><h2>Saved on the server</h2><p>Your habits are saved on this server automatically. Clearing this browser does not erase them. You can still download a backup file.</p></div>' +
-        '<div class="backup-actions"><button class="btn" data-action="sync-setup">Set up cloud sync</button></div></div>'
+        '<div class="backup-actions">' + saveStatusHTML() + "</div></div>"
       : '<div class="backup-head"><div><h2>Saved on this device only</h2><p class="warn">Your habits live in this browser. Clearing browser data or losing this device erases them, and they don’t appear on your other devices.</p></div>' +
         '<div class="backup-actions"><button class="btn primary" data-action="sync-setup">Set up cloud sync</button></div></div>';
     return '<section class="backup">' + sync + '<div class="backup-head" style="border-top:1px solid var(--line);padding-top:14px"><div><h2>Backups</h2><p' + (warn ? ' class="warn"' : "") + ">" + esc(when) + "</p>" +
@@ -931,6 +942,40 @@ label.btn { display: inline-flex; align-items: center; cursor: pointer; }
   function openModal(m) { if (state.status !== "ready" && m.mode !== "sync") { toast("Your habits are still loading."); return; } state.modal = m; renderModal(); }
   function closeModal() { state.modal = null; renderModal(); }
 
+  // ---------- save status ----------
+  function saveStatusLabel() {
+    const s = state.saveState || "idle";
+    if (s === "saving") return "Saving…";
+    if (s === "error") return "Not saved — retrying";
+    if (s === "saved") return "All changes saved";
+    return "Saved on the server";
+  }
+  function clockOf(d) { return pad(d.getHours()) + ":" + pad(d.getMinutes()); }
+  function saveStatusHTML() {
+    const s = state.saveState || "idle";
+    const time = s === "saved" && state.savedAt ? '<span class="save-time">' + clockOf(state.savedAt) + "</span>" : "";
+    return '<div class="save-status" id="save-status" role="status" aria-live="polite" data-state="' + s + '">' +
+      '<span class="dot" aria-hidden="true"></span><span class="save-label">' + saveStatusLabel() + "</span>" + time + "</div>";
+  }
+  function paintSaveStatus() {
+    const el = document.getElementById("save-status");
+    if (!el) return;
+    const s = state.saveState || "idle";
+    el.dataset.state = s;
+    const label = el.querySelector(".save-label");
+    if (label) label.textContent = saveStatusLabel();
+    let time = el.querySelector(".save-time");
+    if (s === "saved" && state.savedAt) {
+      if (!time) { time = document.createElement("span"); time.className = "save-time"; el.appendChild(time); }
+      time.textContent = clockOf(state.savedAt);
+    } else if (time) time.remove();
+  }
+  function setSaveState(s) {
+    state.saveState = s;
+    if (s === "saved") state.savedAt = new Date();
+    paintSaveStatus();
+  }
+
   // ---------- main render ----------
   function render() {
     document.getElementById("tab-dashboard").setAttribute("aria-current", state.view === "dashboard" ? "page" : "false");
@@ -1122,13 +1167,15 @@ label.btn { display: inline-flex; align-items: center; cursor: pointer; }
           else { err = e; state.saveError = errMsg(e); }
         }
       }
-      if (!err && !Object.keys(dirty).length) state.saveError = null;
+      if (!err && !Object.keys(dirty).length) { state.saveError = null; setSaveState("saved"); }
+      else if (err) setSaveState("error");
     }
     async function pull() {
       const st = await api("GET", "/api/state");
       docs = st && st.docs && typeof st.docs === "object" ? st.docs : {};
       await flushDirty();
       overlay();
+      if (!Object.keys(dirty).length && state.saveState !== "saved") setSaveState("saved");
     }
     async function commit(id, op, data) {
       const updatedAt = new Date().toISOString();
@@ -1136,15 +1183,17 @@ label.btn { display: inline-flex; align-items: center; cursor: pointer; }
       else docs[id] = clone(data);
       const entry = op === "delete" ? { op: "delete", updatedAt: updatedAt } : { op: "put", data: clone(docs[id]), updatedAt: updatedAt };
       remember(id, entry);
+      setSaveState("saving");
       try {
         if (op === "delete") await attempt("DELETE", id, { updatedAt: updatedAt });
         else await attempt("PUT", id, { data: entry.data, updatedAt: updatedAt });
         forget(id);
-        if (!Object.keys(dirty).length) state.saveError = null;
+        if (!Object.keys(dirty).length) { state.saveError = null; setSaveState("saved"); }
         emit();
       } catch (e) {
         if (e && e.code === "stale") forget(id);
         state.saveError = errMsg(e);
+        setSaveState("error");
         render();
         throw e;
       }
